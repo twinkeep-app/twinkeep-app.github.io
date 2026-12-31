@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#EFCEFF">
+<title>Twinkeep</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+  /* رنگ‌های حالت روز */
+  body { --bg:#fffafd; --box:#ffffff; --text:#333; --line:#EFCEFF;
+         font-family:sans-serif; background:var(--bg); color:var(--text);
+         max-width:500px; margin:auto; padding:16px; }
+  /* رنگ‌های حالت شب */
+  body.dark { --bg:#1d1a22; --box:#2a2631; --text:#f3eef8; --line:#5a4d66; }
+
+  header { display:flex; justify-content:space-between; align-items:center; }
+  h2 { font-size:22px; }
+  input, select, button { font:inherit; font-size:16px; padding:12px; border-radius:14px; }
+  input, select { width:100%; box-sizing:border-box; margin-bottom:8px;
+                  border:2px solid var(--line); background:var(--box); color:var(--text); }
+  button { border:none; background:#EFCEFF; color:#333; }
+  #save { width:100%; background:#FFD4DB; font-weight:bold; }
+  .form { background:var(--box); padding:12px; border-radius:20px; margin-bottom:16px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .chips button { padding:8px 12px; border:2px solid transparent; }
+  .chips button.active { border-color:var(--text); }
+  ul { list-style:none; padding:0; }
+  li { display:flex; justify-content:space-between; align-items:center; gap:8px;
+       padding:12px 14px; margin-bottom:10px; border-radius:18px; color:#333; }
+  li small { display:block; margin-top:4px; }
+  li button { background:#ffffffaa; padding:8px 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h2>⭐ Twinkeep</h2>
+  <button id="theme">🌙</button>
+</header>
+
+<div class="form">
+  <input id="name" placeholder="اسم وسیله">
+  <input id="place" placeholder="کجاست؟">
+  <select id="cat"></select>
+  <button id="save">＋ ذخیره</button>
+</div>
+
+<input id="search" placeholder="جست‌وجو">
+<div class="chips" id="chips"></div>
+<ul id="list"></ul>
+
+<script>
+// دسته‌ها و رنگ هر کدام
+const cats = {
+  "مدارک":  { icon: "📄", color: "#D6FFFF" },
+  "آرایشی": { icon: "💄", color: "#FFD4DB" },
+  "دارو":   { icon: "💊", color: "#B3FFAC" },
+  "لباس":   { icon: "👗", color: "#EFCEFF" },
+  "سایر":   { icon: "📦", color: "#eeeeee" }
+};
+
+const $ = id => document.getElementById(id);
+let items = JSON.parse(localStorage.getItem("items") || "[]");
+let filter = "همه";
+
+// ساخت لیست کشویی و دکمه‌های دسته
+for (const c in cats) $("cat").add(new Option(cats[c].icon + " " + c, c));
+
+for (const c of ["همه", ...Object.keys(cats)]) {
+  const b = document.createElement("button");
+  b.textContent = c;
+  if (cats[c]) b.style.background = cats[c].color;
+  if (c === filter) b.className = "active";
+  b.onclick = () => {
+    filter = c;
+    for (const x of $("chips").children) x.className = "";
+    b.className = "active";
+    show();
+  };
+  $("chips").appendChild(b);
+}
+
+function store() {
+  localStorage.setItem("items", JSON.stringify(items));
+}
+
+function show() {
+  const word = $("search").value.trim();
+  $("list").textContent = "";
+
+  items.forEach((item, index) => {
+    const c = cats[item.cat] ? item.cat : "سایر";
+    if (!item.name.includes(word)) return;
+    if (filter !== "همه" && filter !== c) return;
+
+    const li = document.createElement("li");
+    li.style.background = cats[c].color;
+
+    const text = document.createElement("div");
+    const title = document.createElement("b");
+    title.textContent = cats[c].icon + " " + item.name;
+    const where = document.createElement("small");
+    where.textContent = "📍 " + item.place;
+    text.append(title, where);
+
+    const del = document.createElement("button");
+    del.textContent = "حذف";
+    del.onclick = () => {
+      if (!confirm("حذف بشه؟")) return;
+      items.splice(index, 1);
+      store();
+      show();
+    };
+
+    li.append(text, del);
+    $("list").appendChild(li);
+  });
+
+  if (!$("list").children.length) $("list").textContent = "چیزی اینجا نیست ✨";
+}
+
+$("save").onclick = () => {
+  const name = $("name").value.trim();
+  const place = $("place").value.trim();
+  if (!name || !place) return;
+
+  items.push({ name, place, cat: $("cat").value });
+  store();
+  $("name").value = "";
+  $("place").value = "";
+  show();
+};
+
+$("search").oninput = show;
+
+// حالت شب
+function setTheme(dark) {
+  document.body.classList.toggle("dark", dark);
+  $("theme").textContent = dark ? "☀️" : "🌙";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#1d1a22" : "#EFCEFF";
+  localStorage.setItem("dark", dark ? "1" : "0");
+}
+$("theme").onclick = () => setTheme(!document.body.classList.contains("dark"));
+
+setTheme(localStorage.getItem("dark") === "1");
+show();
+</script>
+</body>
+</html>
